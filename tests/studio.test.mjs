@@ -456,3 +456,11 @@ test('known upload rejection reuses cover; uncertain upload is never retried', a
   assert.equal(fake.trace.filter((x) => x === 'media/uploadimg').length, 2);
   assert.ok(!fake.trace.includes('draft/add'));
 });
+
+test('command help distinguishes required correlation, optional recovery IDs and dry-run', () => {
+  const h = spawnSync(process.execPath, [cli, 'studio', '--help'], { encoding: 'utf8' });
+  assert.equal(h.status, 0);
+  assert.match(h.stdout, /status +--account .*\[--media-id <值>\] \[--publish-id <值>\]/);
+  assert.match(h.stdout, /metrics .*--msgid <值> --confirm-match \[--detail\]/);
+  assert.match(h.stdout, /build +--account <值> \[--file <值>\]/);
+});
