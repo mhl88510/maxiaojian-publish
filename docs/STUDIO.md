@@ -107,7 +107,9 @@ pub draft --account notes --id "$ID"
 pub draft --account notes --id "$ID" --execute --confirm-rights
 ```
 
-**4．仅在确认要公开时提交一次。** 再查已发库存、重新读原草稿，核篇数、题名、署名、摘要、封面 ID 与正文（含图片顺序）。修改过或平台重写内容会阻止提交，不能靠改账本绕过。无群发、定时群发或代勾原创。
+**只测草稿就停在第 3 步**。要清理测试稿见下方「删除测试草稿」，不要执行第 4 步。
+
+**4．仅在确认要公开时提交一次。** 再查已发库存、重新读原草稿，核篇数、题名、署名、摘要、封面 ID 与正文（含图片顺序）。草稿读回只兼容实测的一种正文图转换：同一 `mmecoa.qpic.cn/sz_mmecoa_png` 图片的 HTTP `src`（`/0?from=appmsg`）变成 HTTPS `data-src`（`/640?from=appmsg`）。图像标识、顺序、其他属性和正文仍须匹配；不把这条规则套到正式文章回读。无群发、定时群发或代勾原创。
 
 ```sh
 pub publish --account notes --id "$ID" --execute --confirm-rights
@@ -119,6 +121,25 @@ pub publish --account notes --id "$ID" --execute --confirm-rights
 pub status --account notes --id "$ID" --live
 pub history --account notes
 ```
+
+## 删除测试草稿
+
+删除不可撤销，不是发表步骤。只接受本工作区直接建成、已核对且未提交的单篇草稿。先从 `history` 的**同一条**记录取得构建 `id` 和草稿 `mediaId`，不要使用封面 ID、标题或手动补核的 ID。
+
+```sh
+pub history --account notes
+ID='YOUR_BUILD_ID'
+MEDIA_ID='YOUR_DRAFT_MEDIA_ID'
+pub delete-draft --account notes --id "$ID" --media-id "$MEDIA_ID"
+```
+
+上面只演练。核准账号、标题、两个 ID 并确认确实要删除后，才单独执行：
+
+```sh
+pub delete-draft --account notes --id "$ID" --media-id "$MEDIA_ID" --execute --confirm-delete
+```
+
+程序先按原 ID 读回比对，再删除并用同一 ID 查询。仅当删除返回 `errcode: 0`，且随后查询返回 `40007`，才记录 `DRAFT_DELETED`。单独的 40007 不是删除证明。保留上传素材、本地快照与账本，不允许重建同稿。
 
 ## 统计与推荐
 
@@ -170,6 +191,8 @@ CLI 在错误时输出 JSON 和非零退出码；先看 code、hint，再看 his
 | WECHAT_40164 / WECHAT_48001 | 先核出口白名单或权限。请求被明确拒绝且无 pending 才能在原任务继续；已成功素材会复用 |
 | INCOMPLETE_INVENTORY / REMOTE_COLLISION / PRIOR_WORK | 前者是库存证据不足，后两者可能已有草稿或作品。去原号核对 ID 集合和正文，不改题绕过 |
 | DRAFT_CREATED / CONTENT_MISMATCH | 已有 mediaId 只用 status 回读。若有变化，核对原草稿及平台自动转换；不能再建一篇来试 |
+| DRAFT_DELETE_ACCEPTED / DRAFT_STILL_PRESENT | 已收到删除成功响应，尚未证实草稿消失。只用原构建 ID 执行 `status --live`，不再删除 |
+| pending 为 draft/delete | 没有明确删除回执。即使查询报 40007 也不能倒推删除成功；保留现场，人工核对原号，不重删 |
 | TRANSPORT_UNKNOWN / UNKNOWN_NO_RETRY | history 有 mediaId 或 publishId 时先 status。仅在原请求结果丢失且从可靠原回执找回 ID 时，给 status --live 加 --media-id 或 --publish-id。后者须正式文章已可回读。上传未知、无 ID 或无法比对时停在人工核对，不自动补传 |
 | BUSY | 核对 writer.lock 所列进程；若已异常退出，先备份整个目录，确认没有其他写进程，再归档残留进程锁。**不得移除 ledger 中的 pending** |
 | FAILED / REVIEW_FAILED / ORIGINALITY_FAILED / DELETED / BANNED | 保留平台回执，回到原平台处理。程序不自动重发或代处理本人验证 |

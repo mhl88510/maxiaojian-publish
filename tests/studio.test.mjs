@@ -438,6 +438,19 @@ test('public CLI parser: live-mode workspace with intercepted fetch from init th
   }
   assert.equal((await invoke('recommend', ...target)).ideas.length, 2);
   assert.equal((await invoke('history', ...target)).observations.length, 4);
+
+  http = fixture({ msgid: 'disposable' });
+  fs.writeFileSync(path.join(dir, 'article.md'), '# Disposable draft\n\nInternal test only.');
+  const { id } = await invoke('build', ...target);
+  const args = [...target, '--id', id];
+  const { mediaId } = await invoke('draft', ...args, '--execute', '--confirm-rights');
+  const remove = [...args, '--media-id', mediaId];
+  assert.equal((await invoke('delete-draft', ...remove)).status, 'DRY_RUN');
+  assert.equal(
+    (await invoke('delete-draft', ...remove, '--execute', '--confirm-delete')).status,
+    'DRAFT_DELETED',
+  );
+  assert.equal(http.trace.filter((x) => x === 'draft/delete').length, 1);
 });
 
 test('known upload rejection reuses cover; uncertain upload is never retried', async (t) => {
@@ -460,7 +473,141 @@ test('known upload rejection reuses cover; uncertain upload is never retried', a
 test('command help distinguishes required correlation, optional recovery IDs and dry-run', () => {
   const h = spawnSync(process.execPath, [cli, 'studio', '--help'], { encoding: 'utf8' });
   assert.equal(h.status, 0);
+  assert.match(h.stdout, /delete-draft +--account <值> --id <值> --media-id <值> .*confirm-delete/);
   assert.match(h.stdout, /status +--account .*\[--media-id <值>\] \[--publish-id <值>\]/);
   assert.match(h.stdout, /metrics .*--msgid <值> --confirm-match \[--detail\]/);
   assert.match(h.stdout, /build +--account <值> \[--file <值>\]/);
+});
+
+test('delete-draft requires the verified local ID, confirmation and unchanged account before network', async (t) => {
+  const { send, fake } = await setup(t);
+  const { mediaId } = await send('draft');
+  const options = { mediaId, confirmDelete: true };
+  const before = fake.trace.length;
+  assert.equal((await send('delete-draft', { ...options, execute: false })).status, 'DRY_RUN');
+  await assert.rejects(send('delete-draft', { mediaId }), code('DELETE_CONFIRMATION_REQUIRED'));
+  for (const wrong of [undefined, 'another-id'])
+    await assert.rejects(
+      send('delete-draft', { ...options, mediaId: wrong }),
+      code('DRAFT_ID_MISMATCH'),
+    );
+  fake.env.NOTES_APP_ID = 'wx' + '2'.repeat(16);
+  await assert.rejects(send('delete-draft', options), code('ACCOUNT_CHANGED'));
+  assert.equal(fake.trace.length, before);
+});
+
+test('delete-draft reads the same draft before and after one deletion; terminal state blocks writes', async (t) => {
+  const { send, job, fake, requests } = await setup(t);
+  const { mediaId } = await send('draft');
+  const options = { mediaId, confirmDelete: true };
+  const result = await send('delete-draft', options);
+  assert.equal(result.status, 'DRAFT_DELETED');
+  assert.equal(result.deletionCheck.code, 'WECHAT_40007');
+  assert.equal(job().mediaId, mediaId);
+  assert.equal(job().pending, null);
+  assert.deepEqual(fake.trace.slice(-4), ['stable_token', 'draft/get', 'draft/delete', 'draft/get']);
+  for (const { body } of requests.slice(-3)) assert.deepEqual(body, { media_id: mediaId });
+  assert.equal((await send('status')).status, 'DRAFT_DELETED');
+  await assert.rejects(send('delete-draft', options), code('NOT_READY'));
+  await assert.rejects(send('draft'), code('DRAFT_EXISTS'));
+  await assert.rejects(send('publish'), code('NOT_READY'));
+  assert.equal(fake.trace.filter((x) => x === 'draft/delete').length, 1);
+  assert.ok(!fake.trace.includes('freepublish/submit'));
+});
+
+test('delete-draft refuses changed, recovered or already submitted drafts', async (t) => {
+  let change = false;
+  const { send, fake } = await setup(t, (route, r) => {
+    if (route === 'draft/get' && change) r.news_item[0].content += 'edited';
+    return r;
+  });
+  const { mediaId } = await send('draft');
+  const options = { mediaId, confirmDelete: true };
+  change = true;
+  await assert.rejects(send('delete-draft', options), code('CONTENT_MISMATCH'));
+  change = false;
+  await send('publish');
+  await assert.rejects(send('delete-draft', options), code('NOT_READY'));
+  assert.ok(!fake.trace.includes('draft/delete'));
+
+  const lost = await setup(t, (route, r) => {
+    if (route === 'draft/add') throw Error();
+    return r;
+  });
+  await assert.rejects(lost.send('draft'), code('TRANSPORT_UNKNOWN'));
+  await lost.send('status', { mediaId });
+  await assert.rejects(lost.send('delete-draft', options), code('NOT_READY'));
+  assert.ok(!lost.fake.trace.includes('draft/delete'));
+});
+
+test('missing delete acknowledgement stays pending even when the draft is unreadable', async (t) => {
+  const { send, fake, job } = await setup(t, (route, r) => (route === 'draft/delete' ? {} : r));
+  const { mediaId } = await send('draft');
+  const options = { mediaId, confirmDelete: true };
+  await assert.rejects(send('delete-draft', options), code('INVALID_RESPONSE'));
+  await assert.rejects(send('status'), code('WECHAT_40007'));
+  assert.equal(job().pending, 'draft/delete');
+  await assert.rejects(send('delete-draft', options), code('UNKNOWN_NO_RETRY'));
+  await assert.rejects(send('publish'), code('UNKNOWN_NO_RETRY'));
+  assert.equal(fake.trace.filter((x) => x === 'draft/delete').length, 1);
+});
+
+test('delete acknowledgement alone is insufficient; only status can finish delayed readback', async (t) => {
+  let after = false;
+  let response = { errcode: 48001 };
+  const { send, fake, job } = await setup(t, (route, r) => {
+    if (route === 'draft/delete') after = true;
+    return after && route === 'draft/get' && response ? response : r;
+  });
+  const { mediaId } = await send('draft');
+  const options = { mediaId, confirmDelete: true };
+  await assert.rejects(send('delete-draft', options), code('WECHAT_48001'));
+  assert.equal(job().status, 'DRAFT_DELETE_ACCEPTED');
+  await assert.rejects(send('delete-draft', options), code('NOT_READY'));
+  response = { news_item: [{}] };
+  await assert.rejects(send('status'), code('DRAFT_STILL_PRESENT'));
+  response = null;
+  assert.equal((await send('status')).status, 'DRAFT_DELETED');
+  assert.equal(fake.trace.filter((x) => x === 'draft/delete').length, 1);
+});
+
+test('draft/get accepts the observed lazy PNG rendition with the same image ID and stable hash', async (t) => {
+  let lazy = true;
+  const { send, job } = await setup(t, (route, r) => {
+    if (route === 'media/uploadimg')
+      return { url: 'http://mmecoa.qpic.cn/sz_mmecoa_png/example_A/0?from=appmsg' };
+    if (route === 'draft/get' && lazy)
+      r.news_item[0].content = r.news_item[0].content
+        .replace('src="http:', 'data-src="https:')
+        .replace('/0?from=appmsg', '/640?from=appmsg');
+    return r;
+  });
+  assert.equal((await send('draft')).status, 'DRAFT_VERIFIED');
+  const hash = job().contentHash;
+  lazy = false;
+  assert.equal((await send('status')).status, 'DRAFT_VERIFIED');
+  assert.equal(job().contentHash, hash);
+});
+
+test('draft image equivalence rejects substituted IDs, order, host, query, size and competing src', async () => {
+  const { matchArticle } = await import('../lib/studio/wechat.mjs');
+  const img = (id) => '<img src="http://mmecoa.qpic.cn/sz_mmecoa_png/' + id + '/0?from=appmsg" alt="card">';
+  const expected = { title: 'Example', content: img('first') + img('second') };
+  const lazy = expected.content
+    .replaceAll('src="http:', 'data-src="https:')
+    .replaceAll('/0?from=appmsg', '/640?from=appmsg');
+  const check = (content, draft = true) =>
+    matchArticle({ news_item: [{ ...expected, content }] }, expected, { draft });
+  assert.equal(check(lazy), check(expected.content));
+  assert.throws(() => check(lazy, false), code('CONTENT_MISMATCH'));
+  for (const changed of [
+    lazy.replace('first', 'different'),
+    lazy.replace(/first|second/g, (id) => (id === 'first' ? 'second' : 'first')),
+    lazy.replace('mmecoa.qpic.cn', 'elsewhere.example.org'),
+    lazy.replace('appmsg', 'other'),
+    lazy.replace('/640', '/641'),
+    lazy.replace('data-src', 'src="other" data-src'),
+    lazy.replace('card', 'changed'),
+    lazy + 'added text',
+  ]) assert.throws(() => check(changed), code('CONTENT_MISMATCH'));
 });
