@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "accounts": [
+    {
+      "key": "notes",
+      "platform": "wechat_official",
+      "envPrefix": "NOTES",
+      "author": "窗边笔记",
+      "positioning": "把日常难题变成小实验",
+      "audience": "第一次种花的人",
+      "tone": "friendly",
+      "columns": ["阳台实验", "工具箱"],
+      "theme": "paper",
+      "color": "#11685a"
+    },
+    {
+      "key": "lab",
+      "platform": "wechat_official",
+      "envPrefix": "LAB",
+      "author": "一平米观察",
+      "positioning": "记录可以重复的观察",
+      "audience": "爱做对照实验的读者",
+      "tone": "analytical",
+      "columns": ["观察手册", "小工具"],
+      "theme": "journal",
+      "color": "#334f92"
+    },
+    {
+      "key": "column",
+      "platform": "toutiao",
+      "author": "生活手记",
+      "positioning": "今天就能动手的办法",
+      "audience": "忙碌的上班族",
+      "tone": "practical",
+      "columns": ["随手试试"],
+      "theme": "paper",
+      "color": "#963f27"
+    }
+  ]
+}

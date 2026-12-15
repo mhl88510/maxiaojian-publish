@@ -16,7 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --include=optional --ignore-scripts --no-audit --no-fund
       - run: npm run check
       - run: npm test
+      - run: node bin/maxiaojian-publish.mjs studio demo
+      - run: npm pack --ignore-scripts
+      - run: python scripts/audit_archive.py maxiaojian-publish-0.2.0.tgz --source . --output .publish-audit.json
       - run: python -m unittest discover -s tests -p test_archive_audit.py

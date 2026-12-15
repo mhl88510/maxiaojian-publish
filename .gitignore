@@ -5,3 +5,11 @@ my-private/
 .env
 aws.env
 .DS_Store
+
+.publish/
+.publish-demo*/
+.env.*
+*.pem
+*.key
+__pycache__/
+.publish-audit.json

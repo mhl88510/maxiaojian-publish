@@ -1,7 +1,11 @@
 #!/usr/bin/env node
+import {readFileSync} from 'node:fs';
 import {simulate,createFixture,SCENARIOS} from '../lib/offline.mjs';
 import {inspectReadOnly} from '../lib/read-only.mjs';
-const help=`maxiaojian-publish 0.1.0
+const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+const help=`maxiaojian-publish ${version}
+  maxiaojian-publish studio --help     公众号与多平台文章工作室
+  maxiaojian-publish studio demo       本地闭环演示，不需要凭据
 Native publisher (requires configured Ego runtime and exact account binding).
   maxiaojian-publish --list
   maxiaojian-publish --account-status <platform> <account-key>
@@ -14,6 +18,8 @@ Native publisher (requires configured Ego runtime and exact account binding).
 Native draft/publish require --execute. Simulation is isolated and never publishes.
 See README.md for account, browser, media and configuration requirements.`;
 export async function main(argv){
+ if(argv.length===1&&['--version','-v'].includes(argv[0]))return console.log(version);
+ if(argv[0]==='studio')return (await import('../lib/studio/cli.mjs')).studio(argv.slice(1));
  if(argv.length===0||argv.length===1&&['--help','-h'].includes(argv[0]))return console.log(help);
  if(argv[0]==='read-only'){
   const o={},keys={'--platform':'platform','--space-id':'spaceId','--page':'page','--expected-identity-sha256':'expectedIdentitySha256'};

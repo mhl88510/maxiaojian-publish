@@ -2,6 +2,12 @@
 
 [中文首页](../README.md) · [English README](../README.en.md)
 
+## 从 0.1 升到 0.2 / Migrating
+
+0.2.0 为源码候选，未假设已有 tag 或 npm 发布。先完整备份原目录与私有账本，用单独检出安装该版本的锁定依赖并运行 `node bin/maxiaojian-publish.mjs studio demo`。旧矩阵、旧命令和已发回执留给旧后端；用 `studio init` 在新目录建立非敏感人设。手动为每个账号设置环境变量，原绑定和令牌不自动导入。历史指标需逐篇核实后转为 [导入格式](../examples/history.json)。旧草稿、未决提交和已发文章不得作为新稿再次提交。升级工作室版本要保留整个目录（含 runs、ledger.json），不要仅搬人设。回滚时回到原检出和对应锁文件；线上操作不会随代码回滚。
+
+Keep the entire original checkout, private state and receipts. Install the candidate separately, run the offline demo, then initialize fresh profiles. Never replay old jobs or drafts. Migrate verified observations only. Restore the old checkout and its matching lockfile to revert code, not remote effects. Back up the whole Studio directory for future upgrades.
+
 ## 固定发行版 / Fixed releases
 
 从 [GitHub Releases](https://github.com/mhl88510/maxiaojian-publish/releases)取得对应版本的 tgz 和 SHA256SUMS.txt，并核对发布说明中的来源提交与校验值。先核验再安装；包名相同不代表文件内容相同。不要把早期私有交付的 0.1.0 包与正式 Release 资产混为一份。

@@ -1,0 +1,50 @@
+[
+  {
+    "platform": "wechat_official",
+    "account": "notes",
+    "msgid": "10000_1",
+    "published": "2026-06-01",
+    "date": "2026-06-02",
+    "title": "薄荷总是蔫怎么办",
+    "topic": "薄荷养护",
+    "column": "阳台实验",
+    "readUsers": 160,
+    "shareUsers": 21
+  },
+  {
+    "platform": "wechat_official",
+    "account": "notes",
+    "msgid": "10001_1",
+    "published": "2026-06-02",
+    "date": "2026-06-03",
+    "title": "花盆的位置怎么选",
+    "topic": "花盆朝向",
+    "column": "阳台实验",
+    "readUsers": 85,
+    "shareUsers": 6
+  },
+  {
+    "platform": "wechat_official",
+    "account": "notes",
+    "msgid": "10002_1",
+    "published": "2026-06-03",
+    "date": "2026-06-04",
+    "title": "选一只合适的浇水壶",
+    "topic": "浇水壶",
+    "column": "工具箱",
+    "readUsers": 60,
+    "shareUsers": 2
+  },
+  {
+    "platform": "wechat_official",
+    "account": "notes",
+    "msgid": "10003_1",
+    "published": "2026-06-04",
+    "date": "2026-06-05",
+    "title": "比较两种育苗盘",
+    "topic": "育苗盘",
+    "column": "工具箱",
+    "readUsers": 205,
+    "shareUsers": 3
+  }
+]

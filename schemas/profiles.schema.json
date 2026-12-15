@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "accounts"],
+  "properties": {
+    "version": { "const": 1 },
+    "accounts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "platform",
+          "author",
+          "positioning",
+          "audience",
+          "tone",
+          "columns",
+          "theme",
+          "color"
+        ],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$" },
+          "platform": { "enum": ["wechat_official", "toutiao", "zhihu", "sohu", "baijiahao", "netease"] },
+          "envPrefix": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,39}$" },
+          "author": { "$ref": "#/$defs/line", "maxLength": 16, "type": "string" },
+          "positioning": { "$ref": "#/$defs/line" },
+          "audience": { "$ref": "#/$defs/line" },
+          "requireOriginal": { "type": "boolean" },
+          "tone": { "enum": ["friendly", "analytical", "practical"] },
+          "columns": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/line" }
+          },
+          "theme": { "enum": ["paper", "journal"] },
+          "color": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" }
+        },
+        "if": { "properties": { "platform": { "const": "wechat_official" } } },
+        "then": { "required": ["envPrefix"], "properties": { "envPrefix": true } },
+        "else": { "not": { "properties": { "envPrefix": true }, "required": ["envPrefix"] } }
+      }
+    }
+  },
+  "$defs": {
+    "line": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^(?!\\s)[^\\r\\n]+$" }
+  }
+}

@@ -1,4 +1,6 @@
-# 原生配置
+# 0.2 配置入口与旧版原生配置
+
+**新文章请先读 [Studio](STUDIO.md)**。公众号内置 API 只需工作室 profiles.json 和环境变量，不走下面的矩阵、浏览器和外部脚本。以下用于原生工作台、视频和 0.1 旧包；两种格式不自动迁移或混用。
 
 ## 账号
 
@@ -14,7 +16,7 @@
 
 已附脱敏的原版通用文章控件合同 config/article-contracts.json，保留原生 selectors 和平台规则，排除验收记录、账号和个案。页面发生变化时用 MAXIAOJIAN_ARTICLE_CONTRACTS 指向经自己核对的合同；不要为通过测试删除门禁。知乎也可使用包内 pageContract：editorUrl、editorPathPattern、titleSelector、bodySelector、publishSelector，以及原生合同要求的字段。可用 MAXIAOJIAN_ARTICLE_CONTRACTS 指向自己的 registry（platforms 下按平台键），不要覆盖已发表文章来测试。搜狐、头条走保留的专用原生路径；网页变动需要先读回更新合同。样例 selectors 只示意结构，安装者必须核实自己的编辑器，不能据样例直接点击。
 
-## 公众号 API（外部依赖）
+## 老包 wechat_api 兼容后端（仅此路径需要外部依赖）
 
 设置 MAXIAOJIAN_WECHAT_ROOT，目录须具备原版接口：
 
@@ -23,7 +25,7 @@
 - skills/aws-wechat-article-publish/scripts/publish.py 与 getdraft.py
 - 自己的本地 aws.env 中 WECHAT_<slot>_APPID / WECHAT_<slot>_APPSECRET，与 Baoyu alias 配置交叉一致。
 
-运行时需要 bun、python3，以及这些外部项目自己的依赖和许可证。账号映射中的 wechatApi.alias/slot 与 name 对应安装者账户。软件只在本地比较凭据，不返回凭据值。check 只验证本地交叉对应，不声称远端身份已验证。IP 白名单、账号权限、原创声明仍按原版返回阻塞。仓库不分发这些外部项目、私有配置或凭据；未具备上述依赖则公众号 API 不可用，其他平台不受影响。
+运行时需要 bun、python3，以及这些外部项目自己的依赖和许可证。账号映射中的 wechatApi.alias/slot 与 name 对应安装者账户。软件只在本地比较凭据，不返回凭据值。check 只验证本地交叉对应，不声称远端身份已验证。IP 白名单、账号权限、原创声明仍按原版返回阻塞。仓库不分发这些外部项目、私有配置或凭据；未具备上述依赖则旧后端不可用，其他平台不受影响。
 
 可选 MAXIAOJIAN_OPENCLI_PACKAGE 指向兼容 OpenCLI package 根目录，仅用于已有抖音读取适配器；不随包安装。默认缺少此依赖不会自动绕过到另一个账号。
 

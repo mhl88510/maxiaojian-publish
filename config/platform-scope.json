@@ -35,7 +35,13 @@
       "key": "weibo"
     },
     {
-      "key": "wechat_official"
+      "key": "wechat_official",
+      "studio": {
+        "command": "studio --help",
+        "actions": ["build","draft","publish","status","inventory","metrics","import","recommend"],
+        "matrixRequired": false,
+        "massSend": false
+      }
     }
   ]
 }
